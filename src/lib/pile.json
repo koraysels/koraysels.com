@@ -98,20 +98,6 @@
 	},
 	{
 		"kind": "image",
-		"src": "/pile/humos-rock-rally-trophy.webp",
-		"width": 1200,
-		"height": 650,
-		"alt": "Animation: the trophy rises from its stand as the like count climbs",
-		"title": "Humo's Rock Rally",
-		"credit": "with Maarten De Ceulaer",
-		"description": "A trophy for the Public Choice Award of Humo's Rock Rally, made for Lenovo and Suprette. It rises out of its base while the winning band keeps talking to its fans online, and sinks back in when they go quiet.",
-		"tags": [
-			"object",
-			"electronics"
-		]
-	},
-	{
-		"kind": "image",
 		"src": "/pile/king-of-pong-halfpipe.jpg",
 		"width": 760,
 		"height": 380,
