@@ -48,6 +48,42 @@ const HAND = [
 	'.....XXXXXXXXX...'
 ];
 
+// The open hand over a print in the pile: it can be picked up.
+const PALM = [
+	'...XX.XX.XX.XX...',
+	'..X..X..X..X..X..',
+	'..X..X..X..X..X..',
+	'..X..X..X..X..X..',
+	'..X..X..X..X..X..',
+	'..X..X..X..X..X..',
+	'.XX...........X..',
+	'X..X..........X..',
+	'X...X.........X..',
+	'.X............X..',
+	'..X...........X..',
+	'...X.........X...',
+	'....X........X...',
+	'.....XXXXXXXX....'
+];
+
+// The hand closed on a print, while you drag or throw it.
+const FIST = [
+	'.................',
+	'....XX.XX.XX.....',
+	'...X..X..X..XX...',
+	'.XXX..X..X..X.X..',
+	'X..X..X..X..X..X.',
+	'X...............X',
+	'.X..............X',
+	'..X.............X',
+	'..X............X.',
+	'...X...........X.',
+	'...X..........X..',
+	'....X.........X..',
+	'....X........X...',
+	'.....XXXXXXXXX...'
+];
+
 /*
  * "Koray Sels" typed in Wingdings, traced from the system font one glyph at a
  * time: X is outline, o is the glyph's solid inside, . is paper. Shown in
@@ -364,7 +400,9 @@ export function favicon(inks) {
 export function cursors(inks) {
 	return {
 		arrow: cursor(ARROW, [0, 0], { blue: inks.blue, pink: inks.pink }),
-		hand: cursor(HAND, [5, 0], { blue: inks.blue, pink: inks.pink })
+		hand: cursor(HAND, [5, 0], { blue: inks.blue, pink: inks.pink }),
+		palm: cursor(PALM, [8, 6], { blue: inks.blue, pink: inks.pink }),
+		fist: cursor(FIST, [8, 6], { blue: inks.blue, pink: inks.pink })
 	};
 }
 

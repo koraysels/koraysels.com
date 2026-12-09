@@ -1,20 +1,29 @@
 /**
- * THE PILE: pictures, clips and links.
+ * THE PILE: pictures and clips, laid out as a loose stack of polaroids.
  *
- * Empty for now, so the page does not render the section at all.
- * Add items and it appears.
- *
- *   { kind: 'image', src: '/pile/x.jpg', alt: '…', caption: '…', href: '…' }
- *   { kind: 'video', src: '/pile/x.mp4', poster: '/pile/x.jpg', caption: '…' }
- *   { kind: 'link',  href: 'https://…', title: '…' }
- *
- * Files go in static/pile/ and are referenced as /pile/<file>.
- * Videos play muted, looped, no controls. Keep them short.
+ * The items live in pile.json so they can be edited without touching code.
+ * Files go in static/pile/ and are referenced as /pile/<file>. Give each its
+ * pixel size, so the page does not jump as they load. Videos play muted and
+ * looped, without controls: keep them short.
  */
 
-export type PileItem =
-	| { kind: 'image'; src: string; alt: string; caption: string; href?: string }
-	| { kind: 'video'; src: string; poster: string; caption: string; href?: string }
-	| { kind: 'link'; href: string; title: string };
+import items from './pile.json';
 
-export const pile: PileItem[] = [];
+export type PileItem = {
+	kind: 'image' | 'video';
+	src: string;
+	/** a still for a video, shown until it plays */
+	poster?: string;
+	width: number;
+	height: number;
+	alt: string;
+	title: string;
+	/** who made it with whom, shown under the title */
+	credit?: string;
+	/** a longer note, shown only when the print is enlarged */
+	description?: string;
+	tags: string[];
+	href?: string;
+};
+
+export const pile = items as PileItem[];

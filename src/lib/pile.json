@@ -1,0 +1,213 @@
+[
+	{
+		"kind": "image",
+		"src": "/pile/king-of-pong-balls.jpg",
+		"width": 600,
+		"height": 600,
+		"alt": "A heap of ping pong balls printed with green smileys",
+		"title": "King of Pong",
+		"credit": "with Vincent Peters, Benjamin de Moor & Bram van Bree",
+		"description": "A ping pong competition for the clients of Undefined that grew into the King of Pong Social Klub: an old supermarket on Driekoningenstraat in Berchem, open for three months of parties and tournaments. We built the bar and the tables (one that rotates, a half-pipe, one with a fountain) and an arcade system that keeps score.",
+		"tags": [
+			"event",
+			"space",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/nightshop.jpg",
+		"width": 720,
+		"height": 480,
+		"alt": "A nightshop front glowing red at night, a figure walking in",
+		"title": "Nightshop @ Shitty Party 4000",
+		"tags": [
+			"event",
+			"installation"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/humos-rock-rally-parts.jpg",
+		"width": 720,
+		"height": 480,
+		"alt": "A gold trophy figure, stepper motor, wires and boards laid out on a workbench",
+		"title": "Humo's Rock Rally",
+		"credit": "with Maarten De Ceulaer",
+		"description": "A trophy for the Public Choice Award of Humo's Rock Rally, made for Lenovo and Suprette. It rises out of its base while the winning band keeps talking to its fans online, and sinks back in when they go quiet.",
+		"tags": [
+			"object",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/dont-leave-me-hanging.jpg",
+		"width": 720,
+		"height": 400,
+		"alt": "A girl reaches up to a red handset on a pole in the square in front of the MAS museum",
+		"title": "Don't Leave Me Hanging",
+		"credit": "with Vincent Peters",
+		"description": "The Night of the Museum initiative asked for an installation that would link all the participating museums into one network. This installation revives old-fashioned communication with a series of interconnected telephones. When a visitor lifts a handset, a phone rings in a different museum. As soon as someone answers, a spontaneous conversation begins between two strangers.",
+		"tags": [
+			"installation",
+			"electronics"
+		]
+	},
+	{
+		"kind": "video",
+		"src": "/pile/king-of-pong-fountain.mp4",
+		"poster": "/pile/king-of-pong-fountain.jpg",
+		"width": 640,
+		"height": 360,
+		"alt": "A steel ping pong table with a fountain spouting from its middle",
+		"title": "King of Pong",
+		"credit": "with Vincent Peters, Benjamin de Moor & Bram van Bree",
+		"description": "A ping pong competition for the clients of Undefined that grew into the King of Pong Social Klub: an old supermarket on Driekoningenstraat in Berchem, open for three months of parties and tournaments. We built the bar and the tables (one that rotates, a half-pipe, one with a fountain) and an arcade system that keeps score.",
+		"tags": [
+			"event",
+			"space",
+			"electronics"
+		]
+	},
+	{
+		"kind": "video",
+		"src": "/pile/coming-soon.mp4",
+		"poster": "/pile/coming-soon.jpg",
+		"width": 480,
+		"height": 640,
+		"alt": "Two DJs playing at Coming Soon",
+		"title": "Coming Soon ♪",
+		"tags": [
+			"event",
+			"space"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/interference.jpg",
+		"width": 540,
+		"height": 720,
+		"alt": "A tree hangs upside down in a dark hall, its shadow cast on the floor around a crumpled white form on a pedestal",
+		"title": "Interference",
+		"credit": "by Zoro Feigl, electronics by me. Photo: Zoro Feigl, CC BY-NC-ND",
+		"tags": [
+			"installation",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/humos-rock-rally-trophy.webp",
+		"width": 1200,
+		"height": 650,
+		"alt": "Animation: the trophy rises from its stand as the like count climbs",
+		"title": "Humo's Rock Rally",
+		"credit": "with Maarten De Ceulaer",
+		"description": "A trophy for the Public Choice Award of Humo's Rock Rally, made for Lenovo and Suprette. It rises out of its base while the winning band keeps talking to its fans online, and sinks back in when they go quiet.",
+		"tags": [
+			"object",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/king-of-pong-halfpipe.jpg",
+		"width": 760,
+		"height": 380,
+		"alt": "Players around a ping pong table curved up into a half-pipe",
+		"title": "King of Pong",
+		"credit": "with Vincent Peters, Benjamin de Moor & Bram van Bree",
+		"description": "A ping pong competition for the clients of Undefined that grew into the King of Pong Social Klub: an old supermarket on Driekoningenstraat in Berchem, open for three months of parties and tournaments. We built the bar and the tables (one that rotates, a half-pipe, one with a fountain) and an arcade system that keeps score.",
+		"tags": [
+			"event",
+			"space",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/wifi-gallery.jpg",
+		"width": 720,
+		"height": 540,
+		"alt": "A wall-mounted acrylic box of WiFi hotspots, its blue lights on, next to a printed Wifi Gallery label",
+		"title": "Wifi Gallery",
+		"credit": "with Vincent Peters & Benjamin Ikoma",
+		"description": "This interactive installation merged physical and digital spaces. Artists crafted their work within 3MB files, unlocked for viewing via WiFi hotspots. The project pushed boundaries of artistic expression and redefined audience engagement in the digital age.",
+		"tags": [
+			"installation",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/dont-leave-me-hanging-call.webp",
+		"width": 400,
+		"height": 700,
+		"alt": "A woman in striped trousers talks into a red handset on a pole in the square",
+		"title": "Don't Leave Me Hanging",
+		"credit": "with Vincent Peters",
+		"description": "The Night of the Museum initiative asked for an installation that would link all the participating museums into one network. This installation revives old-fashioned communication with a series of interconnected telephones. When a visitor lifts a handset, a phone rings in a different museum. As soon as someone answers, a spontaneous conversation begins between two strangers.",
+		"tags": [
+			"installation",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/onder-stroom.jpg",
+		"width": 720,
+		"height": 540,
+		"alt": "A basketball hoop on a roof, its board printed with Onder Stroom",
+		"title": "Onder Stroom",
+		"tags": [
+			"design",
+			"event",
+			"space"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/humos-rock-rally-bench.jpg",
+		"width": 720,
+		"height": 480,
+		"alt": "Glue-gunning the gold figure onto its mechanism at the bench",
+		"title": "Humo's Rock Rally",
+		"credit": "with Maarten De Ceulaer",
+		"description": "A trophy for the Public Choice Award of Humo's Rock Rally, made for Lenovo and Suprette. It rises out of its base while the winning band keeps talking to its fans online, and sinks back in when they go quiet.",
+		"tags": [
+			"object",
+			"electronics"
+		]
+	},
+	{
+		"kind": "image",
+		"src": "/pile/king-of-pong-club.jpg",
+		"width": 480,
+		"height": 640,
+		"alt": "A crowded corridor lit purple under a stack of OPEN signs",
+		"title": "King of Pong",
+		"credit": "with Vincent Peters, Benjamin de Moor & Bram van Bree",
+		"description": "A ping pong competition for the clients of Undefined that grew into the King of Pong Social Klub: an old supermarket on Driekoningenstraat in Berchem, open for three months of parties and tournaments. We built the bar and the tables (one that rotates, a half-pipe, one with a fountain) and an arcade system that keeps score.",
+		"tags": [
+			"event",
+			"space",
+			"electronics"
+		]
+	},
+	{
+		"kind": "video",
+		"src": "/pile/wifi-gallery.mp4",
+		"poster": "/pile/wifi-gallery-clip.jpg",
+		"width": 480,
+		"height": 480,
+		"alt": "A phone joins the Wifi Gallery networks, one per artist, over shifting video work",
+		"title": "Wifi Gallery",
+		"credit": "with Vincent Peters & Benjamin Ikoma",
+		"description": "This interactive installation merged physical and digital spaces. Artists crafted their work within 3MB files, unlocked for viewing via WiFi hotspots. The project pushed boundaries of artistic expression and redefined audience engagement in the digital age.",
+		"tags": [
+			"installation",
+			"electronics"
+		]
+	}
+]

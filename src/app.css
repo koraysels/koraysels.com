@@ -25,8 +25,8 @@
 	   multiply into a colour of their own. Each set in lib/theme.js fills
 	   both; the layout prints them per theme. */
 	--paper: #ffffff;
-	--blue: #3255a4;
-	--pink: #ff48b0;
+	--blue: #161616;
+	--pink: #a3a3a3;
 	--ink: var(--blue);
 
 	--rule: 3px;
@@ -117,6 +117,11 @@ textarea {
 }
 
 /* set from the layout while the mouse rests */
+:root[data-throwing],
+:root[data-throwing] * {
+	cursor: var(--cursor-fist), grabbing !important;
+}
+
 :root[data-idle],
 :root[data-idle] * {
 	cursor: var(--cursor-idle), default !important;

@@ -12,9 +12,9 @@
 		'<style>' +
 		ORDER.map((name) => {
 			const inks = THEMES[name];
-			const { arrow, hand } = cursors(inks);
-			const sel = name === 'riso' ? ':root' : `:root[data-theme="${name}"]`;
-			return `${sel}{--blue:${inks.blue};--pink:${inks.pink};--cursor-arrow:${arrow};--cursor-hand:${hand}}`;
+			const { arrow, hand, palm, fist } = cursors(inks);
+			const sel = name === 'mono' ? ':root' : `:root[data-theme="${name}"]`;
+			return `${sel}{--blue:${inks.blue};--pink:${inks.pink};--cursor-arrow:${arrow};--cursor-hand:${hand};--cursor-palm:${palm};--cursor-fist:${fist}}`;
 		}).join('') +
 		'</style>';
 
