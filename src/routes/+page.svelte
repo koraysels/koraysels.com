@@ -152,9 +152,9 @@
 		};
 	};
 
-	// On a phone the pile is one stack, flicked through like a deck: swipe
-	// the top card left and it goes to the bottom; swipe right and the bottom
-	// card comes back on top. deck[0] is the card on top.
+	// On a phone the pile is one stack, flicked through like a deck: flick
+	// the top card off either side and it goes to the bottom. deck[0] is the
+	// card on top.
 	let deck = $state(pile.map((_, i) => i));
 	const narrow = () => matchMedia('(max-width: 760px)').matches;
 
@@ -188,31 +188,17 @@
 			threw = true;
 			const dx = spot.x;
 			const away = Math.abs(dx) > 70 || Math.abs(v) > 0.5;
-			if (away && dx < 0) {
-				// off to the left, then tucked under the stack
-				spot.x = -innerWidth;
-				spot.spin = -20;
+			if (away) {
+				// off the side it was flicked to, then tucked under the stack;
+				// left and right are mirror images of each other
+				const side = Math.sign(dx);
+				spot.x = side * innerWidth;
+				spot.spin = side * 20;
 				setTimeout(() => {
 					deck = [...deck.slice(1), i];
 					spot.x = 0;
 					spot.spin = 0;
 				}, 220);
-			} else if (away && dx > 0) {
-				// the bottom card slides back in from the right, onto the top
-				spot.x = 0;
-				spot.spin = 0;
-				const back = deck[deck.length - 1];
-				heldCard = back;
-				spots[back].x = innerWidth;
-				spots[back].spin = 20;
-				deck = [back, ...deck.slice(0, -1)];
-				requestAnimationFrame(() =>
-					requestAnimationFrame(() => {
-						heldCard = null;
-						spots[back].x = 0;
-						spots[back].spin = 0;
-					})
-				);
 			} else {
 				spot.x = 0;
 				spot.spin = 0;
