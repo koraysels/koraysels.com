@@ -27,3 +27,8 @@ export type PileItem = {
 };
 
 export const pile = items as PileItem[];
+
+/** The print's own address under /work/, from its file name. */
+// (a clip goes by its poster, so it never clashes with a photo of the same name)
+export const slugOf = (item: PileItem) =>
+	(item.poster ?? item.src).split('/').pop()!.replace(/\.\w+$/, '');

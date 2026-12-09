@@ -29,7 +29,7 @@
 	--pink: #a3a3a3;
 	--ink: var(--blue);
 
-	--rule: 3px;
+	--rule: 2px; /* the one line weight: every border, rule, underline and focus ring */
 
 	/* Ink that does not quite cover: specks of paper the drum leaves. A noise
 	   image used as a mask, drawn once and cached, so moving layers carry it
@@ -135,7 +135,7 @@ h3 {
 
 a {
 	color: inherit;
-	text-decoration-thickness: 2px;
+	text-decoration-thickness: var(--rule);
 	text-underline-offset: 4px;
 }
 
@@ -161,4 +161,42 @@ a:hover {
 		animation-duration: 0.01ms !important;
 		transition-duration: 0.01ms !important;
 	}
+}
+
+/* The scrollbar, printed like the rest: a solid ink block running in a
+   paper gutter with a ruled edge. No rounding, no arrows. */
+/* Firefox only: in Chrome this would switch off the block styles below */
+@supports not selector(::-webkit-scrollbar) {
+	html {
+		scrollbar-color: var(--blue) var(--paper);
+	}
+}
+
+::-webkit-scrollbar {
+	width: 14px;
+	height: 14px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--paper);
+	border-left: var(--rule) solid var(--blue);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--blue);
+	border: 3px solid var(--paper);
+	border-left-width: 5px;
+	border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--pink);
+}
+
+::-webkit-scrollbar-button {
+	display: none;
+}
+
+::-webkit-scrollbar-corner {
+	background: var(--paper);
 }

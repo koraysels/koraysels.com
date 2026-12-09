@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { profile, work } from '#lib/data';
-	import { pile } from '#lib/pile';
+	import { pile, slugOf } from '#lib/pile';
+	import { pushState, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+
+	// /work/<name> renders this page with that print open
+	let { open = null }: { open?: number | null } = $props();
 	import { thermal } from '#lib/thermal';
 
 	// The pile is dropped, not laid out. Each print lands somewhere slightly
@@ -14,12 +19,21 @@
 			return x - Math.floor(x);
 		};
 		// drop height drifts down the heap so every print surfaces somewhere
-		const down = (i / (pile.length - 1)) * 92 + r(3) * 8;
+		// the first cards land right under the heading
+		// heights bunch up near the top, so the first row is full and the
+		// heap sits right under its heading, thinning out further down
+		const down = Math.pow(i / (pile.length - 1), 1.7) * 96 + r(3) * 3 * (i ? 1 : 0);
+		// a card may hang off either side, as long as a good part of it stays in
+		const w = 24 + r(2) * 14;
 		return [
 			`--r: ${(r(1) * 30 - 15).toFixed(1)}deg`,
-			`--w: ${(24 + r(2) * 14).toFixed(0)}%`,
+			`--w: ${w.toFixed(0)}%`,
 			`--y: ${Math.min(down, 100).toFixed(1)}`,
-			`--x: ${(r(4) * 64 + 2).toFixed(1)}%`
+			`--x: ${(r(4) * (100 + w * 0.2) - w * 0.6).toFixed(1)}%`,
+			// on a phone the pile is one stack: a small nudge and turn per card
+			`--jx: ${(r(6) * 28 - 14).toFixed(0)}px`,
+			`--jy: ${(r(7) * 24).toFixed(0)}px`,
+			`--jr: ${(r(8) * 12 - 6).toFixed(1)}deg`
 		].join('; ');
 	};
 	import { FIELDS, weave } from '#lib/rug.js';
@@ -40,7 +54,8 @@
 	// Throwing prints around the pile: each card keeps its own offset and
 	// spin on top of where it was first dropped; the last one touched lands
 	// on top.
-	type Spot = { x: number; y: number; spin: number; z: number };
+	// k: a card's turn in the shuffle, which times its move
+	type Spot = { x: number; y: number; spin: number; z: number; k?: number };
 	let spots = $state<Spot[]>(pile.map((_, i) => ({ x: 0, y: 0, spin: 0, z: i })));
 	let heldCard = $state<number | null>(null);
 	let top = pile.length;
@@ -50,27 +65,168 @@
 	// stack in the middle, then deal them out again one at a time, bottom
 	// card first, each to a new place. Cards only ease while this runs, so
 	// throws stay direct.
-	let phase = $state<'' | 'gather' | 'deal'>('');
+	let phase = $state<'' | 'gather' | 'riffle' | 'deal'>('');
 	const shuffle = () => {
 		if (phase) return;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const n = pile.length;
+		// Every card that moves goes on top the moment it moves, above all
+		// that moved before it, and stays there: the stacking order only ever
+		// grows, so nothing pops under or over mid-flight.
+		const base = Math.max(...spots.map((p) => p.z)) + 1;
+		// gather: the cards slide into one stack keeping the order they lie
+		// in, bottom card first, so nothing changes layer on the way in
 		phase = 'gather';
-		spots = spots.map((p) => ({ ...p, x: 0, y: 0, spin: 0 }));
-		setTimeout(
-			() => {
+		const rank = pile.map((_, i) => i).sort((a, b) => spots[a].z - spots[b].z);
+		spots = spots.map((p, i) => ({ x: 0, y: 0, spin: 0, z: p.z, k: rank.indexOf(i) }));
+		const later = (ms: number, then: () => void) => setTimeout(then, still ? 0 : ms);
+		later(450 + n * 25 + 100, () => {
+			// riffle: in a new random order each card slides out of the stack,
+			// left or right, and back in on top; this is where the order changes
+			const mix = pile.map((_, i) => i).sort(() => Math.random() - 0.5);
+			spots = spots.map((p, i) => ({ ...p, z: base + n + mix[i], k: mix[i] }));
+			deck = pile.map((_, i) => i).sort((a, b) => spots[b].z - spots[a].z);
+			phase = 'riffle';
+			later(520 + n * 45, () => {
+				// deal: off the top first, each card landing on the ones dealt
+				// before it
 				round++;
-				const order = pile.map((_, i) => i).sort(() => Math.random() - 0.5);
-				spots = pile.map((_, i) => ({ x: 0, y: 0, spin: 0, z: order[i] }));
-				top = pile.length;
+				spots = spots.map((p) => {
+					const k = n - 1 - p.k!;
+					return { ...p, z: base + 2 * n + k, k };
+				});
+				deck = pile.map((_, i) => i).sort((a, b) => spots[b].z - spots[a].z);
+				top = base + 3 * n;
 				phase = 'deal';
-				setTimeout(() => (phase = ''), still ? 0 : 700 + pile.length * 60);
-			},
-			still ? 0 : 650
-		);
+				later(700 + n * 60, () => (phase = ''));
+			});
+		});
+	};
+
+	// Right-click on the pile: a small menu of its own, with Shuffle in it.
+	// Right-clicked on a print, it also offers that print; there is always
+	// a random one.
+	let menu = $state<{ x: number; y: number; card: number | null } | null>(null);
+	const openMenu = (e: MouseEvent) => {
+		e.preventDefault();
+		const li = (e.target as Element).closest<HTMLElement>('.pile li');
+		menu = {
+			x: Math.min(e.clientX, innerWidth - 300),
+			y: Math.min(e.clientY, innerHeight - 140),
+			card: li ? Number(li.dataset.i) : null
+		};
+	};
+	const go = (i: number) => {
+		menu = null;
+		threw = false;
+		show(i);
+	};
+	const random = () => {
+		const others = pile.map((_, i) => i).filter((i) => i !== menu?.card);
+		go(others[Math.floor(Math.random() * others.length)]);
+	};
+	const focusFirst = (node: HTMLElement) => node.querySelector('button')?.focus();
+
+	// Now and then, never on a beat, the Shuffle button hops once.
+	const hop = (node: HTMLElement) => {
+		let timer: ReturnType<typeof setTimeout>;
+		const next = () => {
+			timer = setTimeout(
+				() => {
+					node.classList.remove('hop');
+					void node.offsetWidth;
+					node.classList.add('hop');
+					next();
+				},
+				3000 + Math.random() * 9000
+			);
+		};
+		const done = () => node.classList.remove('hop');
+		node.addEventListener('animationend', done);
+		next();
+		return {
+			destroy() {
+				clearTimeout(timer);
+				node.removeEventListener('animationend', done);
+			}
+		};
+	};
+
+	// On a phone the pile is one stack, flicked through like a deck: swipe
+	// the top card left and it goes to the bottom; swipe right and the bottom
+	// card comes back on top. deck[0] is the card on top.
+	let deck = $state(pile.map((_, i) => i));
+	const narrow = () => matchMedia('(max-width: 760px)').matches;
+
+	const swipe = (e: PointerEvent, i: number) => {
+		if (deck[0] !== i) return;
+		const spot = spots[i];
+		const start = e.clientX;
+		let last = { x: e.clientX, t: performance.now() };
+		let v = 0;
+		let moved = false;
+		threw = false;
+
+		const move = (ev: PointerEvent) => {
+			const dx = ev.clientX - start;
+			if (!moved && Math.abs(dx) < 8) return;
+			moved = true;
+			heldCard = i;
+			spot.x = dx;
+			spot.spin = dx * 0.06;
+			const now = performance.now();
+			v = (ev.clientX - last.x) / Math.max(1, now - last.t);
+			last = { x: ev.clientX, t: now };
+		};
+
+		const drop = () => {
+			removeEventListener('pointermove', move);
+			removeEventListener('pointerup', drop);
+			removeEventListener('pointercancel', drop);
+			heldCard = null;
+			if (!moved) return;
+			threw = true;
+			const dx = spot.x;
+			const away = Math.abs(dx) > 70 || Math.abs(v) > 0.5;
+			if (away && dx < 0) {
+				// off to the left, then tucked under the stack
+				spot.x = -innerWidth;
+				spot.spin = -20;
+				setTimeout(() => {
+					deck = [...deck.slice(1), i];
+					spot.x = 0;
+					spot.spin = 0;
+				}, 220);
+			} else if (away && dx > 0) {
+				// the bottom card slides back in from the right, onto the top
+				spot.x = 0;
+				spot.spin = 0;
+				const back = deck[deck.length - 1];
+				heldCard = back;
+				spots[back].x = innerWidth;
+				spots[back].spin = 20;
+				deck = [back, ...deck.slice(0, -1)];
+				requestAnimationFrame(() =>
+					requestAnimationFrame(() => {
+						heldCard = null;
+						spots[back].x = 0;
+						spots[back].spin = 0;
+					})
+				);
+			} else {
+				spot.x = 0;
+				spot.spin = 0;
+			}
+		};
+
+		addEventListener('pointermove', move);
+		addEventListener('pointerup', drop);
+		addEventListener('pointercancel', drop);
 	};
 
 	const grab = (e: PointerEvent, i: number) => {
 		if (e.button !== 0) return;
+		if (narrow()) return swipe(e, i);
 		const li = e.currentTarget as HTMLLIElement;
 		const field = li.parentElement!;
 		const spot = spots[i];
@@ -88,9 +244,13 @@
 		const oy = f.top + scrollY + li.offsetTop;
 		const pageW = document.documentElement.clientWidth;
 		const pageH = document.documentElement.scrollHeight;
+		// up to 80% of a card may leave the page, so it can hang off an edge
+		const hang = 0.8;
 		const box = {
-			minX: -ox, maxX: pageW - ox - li.offsetWidth,
-			minY: -oy, maxY: pageH - oy - li.offsetHeight
+			minX: -ox - li.offsetWidth * hang,
+			maxX: pageW - ox - li.offsetWidth * (1 - hang),
+			minY: -oy,
+			maxY: pageH - oy - li.offsetHeight
 		};
 		const bounds = () => box;
 
@@ -153,10 +313,24 @@
 		}
 		shown = i;
 		box.showModal();
+		pushState(`/work/${slugOf(pile[i])}`, { shown: i });
 	};
 	const step = (by: number) => {
-		if (shown !== null) shown = (shown + by + pile.length) % pile.length;
+		if (shown === null) return;
+		shown = (shown + by + pile.length) % pile.length;
+		replaceState(`/work/${slugOf(pile[shown])}`, { shown });
 	};
+	// closing goes back to the page: undo our own history entry, or, when
+	// the visitor landed on /work/<name> directly, just change the address
+	const closed = () => {
+		shown = null;
+		if (page.state.shown !== undefined) history.back();
+		else if (page.url.pathname !== '/') replaceState('/', {});
+	};
+	// the browser's back button closes the print
+	$effect(() => {
+		if (page.state.shown === undefined && open === null && box?.open) box.close();
+	});
 	const onBoxKey = (e: KeyboardEvent) => {
 		if (e.key === 'ArrowRight') step(1);
 		else if (e.key === 'ArrowLeft') step(-1);
@@ -179,6 +353,14 @@
 		ctx.putImageData(img, 0, 0);
 		return `url(${canvas.toDataURL()})`;
 	}
+
+	// landed on /work/<name>: open that print straight away
+	onMount(() => {
+		if (open !== null) {
+			shown = open;
+			box.showModal();
+		}
+	});
 
 	onMount(() => {
 		const seed = (Math.random() * 2 ** 32) >>> 0;
@@ -277,11 +459,14 @@
 </script>
 
 <svelte:head>
-	<title>Koray Sels, cursor: pointer;</title>
+	<title>{shown !== null ? `${pile[shown].title}, Koray Sels` : 'Koray Sels, cursor: pointer;'}</title>
 	<meta name="description" content="{profile.name}. {profile.line} {profile.city}." />
 	<meta property="og:type" content="website" />
-	<meta property="og:url" content="https://www.koraysels.com/" />
-	<meta property="og:title" content={profile.name} />
+	<meta
+		property="og:url"
+		content="https://www.koraysels.com/{open !== null ? `work/${slugOf(pile[open])}` : ''}"
+	/>
+	<meta property="og:title" content={open !== null ? `${pile[open].title}, ${profile.name}` : profile.name} />
 	<meta property="og:description" content={profile.line} />
 	<meta property="og:image" content="https://www.koraysels.com/og.png" />
 	<meta property="og:image:width" content="1200" />
@@ -290,6 +475,44 @@
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:image" content="https://www.koraysels.com/og.png" />
 </svelte:head>
+
+<svelte:window
+	onpointerdown={(e) => menu && !(e.target as Element).closest('.menu') && (menu = null)}
+	onkeydown={(e) => e.key === 'Escape' && (menu = null)}
+	onscroll={() => (menu = null)}
+	onblur={() => (menu = null)}
+/>
+
+{#if menu}
+	<div class="menu" role="menu" style="left: {menu.x}px; top: {menu.y}px" use:focusFirst>
+		{#if menu.card !== null}
+			{@const card = menu.card}
+			<button type="button" role="menuitem" onclick={() => go(card)}
+				>Go to {pile[card].title}</button
+			>
+			<hr role="separator" />
+		{/if}
+		<button type="button" role="menuitem" onclick={random}>Go to a random project</button>
+		<hr role="separator" />
+		<button
+			type="button"
+			role="menuitem"
+			onclick={() => {
+				menu = null;
+				shuffle();
+			}}
+		>
+			<!-- two dice mid-tumble, one-bit, on a 12-cell grid drawn at 24px
+			     so every pixel is one line weight (2px) -->
+			<svg class="icon" viewBox="0 0 12 12" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges">
+				<path d="M0 0h8v1H0zM0 7h8v1H0zM0 0h1v8H0zM7 0h1v8H7zM2 2h1v1H2zM5 2h1v1H5zM2 5h1v1H2z" />
+				<path class="face" d="M4 4h8v8H4z" />
+				<path d="M4 4h8v1H4zM4 11h8v1H4zM4 4h1v8H4zM11 4h1v8h-1zM6 6h1v1H6zM9 6h1v1H9zM6 9h1v1H6zM9 9h1v1H9zM10 0h1v1h-1zM11 2h1v1h-1z" />
+			</svg>
+			Shuffle the pile
+		</button>
+	</div>
+{/if}
 
 {#snippet media(item: (typeof pile)[number], lazy: boolean)}
 	{#if item.kind === 'video'}
@@ -370,17 +593,19 @@
 		{#if pile.length}
 			<section class="row">
 				<h2>The pile</h2>
-				<div class="table">
-					<button type="button" class="shuffle" onclick={shuffle}>Shuffle</button>
+				<div class="table" oncontextmenu={openMenu} role="presentation">
+					<button type="button" class="shuffle" onclick={shuffle} use:hop>Shuffle</button>
 				<ul
 					class="pile"
 					class:gather={phase === 'gather'}
+					class:riffle={phase === 'riffle'}
 					class:deal={phase === 'deal'}
 					style="--n: {pile.length}"
 				>
 					{#each pile as item, i (item.src)}
 						<li
-							style="{toss(i)}; --i: {i}; --tidy: {((i % 5) - 2) * 1.5}deg; --z: {spots[i].z}; --dx: {spots[i].x}px; --dy: {spots[i].y}px; --spin: {spots[i].spin}deg"
+							style="{toss(i)}; --i: {i}; --tidy: {((i % 5) - 2) * 1.5}deg; --z: {spots[i].z}; --k: {spots[i].k ?? 0}; --side: {(spots[i].k ?? 0) % 2 ? 1 : -1}; --depth: {deck.indexOf(i)}; --dx: {spots[i].x}px; --dy: {spots[i].y}px; --spin: {spots[i].spin}deg"
+							data-i={i}
 							class:held={heldCard === i}
 							onpointerdown={(e) => grab(e, i)}
 							ondragstart={(e) => e.preventDefault()}
@@ -401,7 +626,7 @@
 				class="lightbox"
 				bind:this={box}
 				aria-label="Picture"
-				onclose={() => (shown = null)}
+				onclose={closed}
 				onkeydown={onBoxKey}
 				onclick={(e) => e.target === box && box.close()}
 			>
@@ -627,27 +852,136 @@
 	   however many get thrown onto it, where the stack gathers */
 	.shuffle {
 		position: absolute;
-		top: calc((100% - 500px) * 0.4 + 120px);
+		top: calc((100% - 640px) * 0.4 + 120px);
 		left: 50%;
 		z-index: 100000;
-		translate: -50% 0;
+		/* --h is the button's height above the table. Its shadow stays on
+		   the table: as the button rises it moves up-left by exactly as much
+		   as the shadow's offset grows, so the shadow never moves */
+		translate: calc(-50% + 6px - var(--h)) calc(6px - var(--h));
 		padding: var(--space-1) var(--space-2);
-		border: 2px solid var(--blue);
+		border: var(--rule) solid var(--blue);
 		background: var(--paper);
-		box-shadow: 6px 6px 0 var(--blue);
+		box-shadow: var(--h) var(--h) 0 var(--blue);
+
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--step-lead);
 		line-height: 40px;
 	}
 
+	/* the right-click menu, after the first Macintosh: a thin frame with a
+	   hard shadow, groups split by a dotted grey line, and the item under
+	   the pointer printed in reverse */
+	.menu {
+		position: fixed;
+		z-index: 100001;
+		min-width: 200px;
+		max-width: 300px;
+		padding: 2px 0;
+		border: var(--rule) solid var(--blue);
+		background: var(--paper);
+		box-shadow: 2px 2px 0 var(--blue);
+	}
+
+	.menu button {
+		display: block;
+		width: 100%;
+		padding: 0 var(--space-2);
+		border: 0;
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		line-height: 24px;
+		text-align: left;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.menu button:hover,
+	.menu button:focus-visible {
+		background: var(--blue);
+		color: var(--paper);
+		outline: none;
+	}
+
+	.menu button:has(.icon) {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.icon {
+		flex: none;
+		fill: currentColor;
+	}
+
+	.icon .face {
+		fill: var(--paper);
+	}
+
+	.menu button:hover .icon .face,
+	.menu button:focus-visible .icon .face {
+		fill: var(--blue);
+	}
+
+	.menu hr {
+		height: 0;
+		margin: 3px 0;
+		border: 0;
+		border-top: var(--rule) dotted var(--pink);
+	}
+
 	.shuffle:hover {
 		background: var(--pink);
 	}
 
+	/* one hop at a time, set off at uneven moments by the hop action */
+	.shuffle.hop {
+		animation: bob 1.1s;
+	}
+
 	.shuffle:active {
-		translate: calc(-50% + 4px) 4px;
-		box-shadow: 2px 2px 0 var(--blue);
+		animation: none;
+		--h: 2px;
+	}
+
+	@property --h {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 6px;
+	}
+
+	/* a slow float: it eases up, hangs at the top, then drops back like a
+	   thrown thing does, fast at the bottom, and rests a beat */
+	/* up, hang, drop, and one small bounce off the table */
+	@keyframes bob {
+		0% {
+			--h: 6px;
+			animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+		}
+		40% {
+			--h: 18px;
+			animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+		}
+		70% {
+			--h: 4px;
+			animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+		}
+		82% {
+			--h: 8px;
+			animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+		}
+		100% {
+			--h: 6px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.shuffle {
+			animation: none;
+		}
 	}
 
 	.names {
@@ -661,9 +995,9 @@
 	.pile {
 		position: relative;
 		/* room for the drop field plus one tall print hanging off its end */
-		--fall: 500px;
-		height: calc(var(--n) * 64px + var(--fall));
-		margin: var(--space-3) 0 var(--space-4);
+		--fall: 640px;
+		height: calc(var(--n) * 36px + var(--fall));
+		margin: calc(-1 * var(--space-1)) 0 var(--space-3);
 	}
 
 	.pile li {
@@ -683,26 +1017,46 @@
 
 	/* shuffle, first move: every print swept into one tidy stack in the
 	   middle, a quick ripple from the first card to the last */
-	.pile.gather li {
+	.pile.gather li,
+	.pile.riffle li {
 		top: calc((100% - var(--fall)) * 0.4);
 		left: calc(50% - var(--w) / 2);
 		transform: rotate(var(--tidy));
-		transition:
-			top 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--i) * 12ms),
-			left 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--i) * 12ms),
-			translate 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--i) * 12ms),
-			transform 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--i) * 12ms);
 	}
 
-	/* second move: dealt off the stack one by one, bottom card first,
+	.pile.gather li {
+		transition:
+			top 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--k) * 25ms),
+			left 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--k) * 25ms),
+			translate 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--k) * 25ms),
+			transform 0.45s cubic-bezier(0.5, 0, 0.75, 0) calc(var(--k) * 25ms),
+			z-index 0s linear calc(var(--k) * 25ms);
+	}
+
+	/* second move: the riffle, each card in turn pulled out of the stack to
+	   one side and pushed back in on top */
+	.pile.riffle li {
+		animation: riffle 0.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--k) * 45ms) both;
+		transition: z-index 0s linear calc(var(--k) * 45ms + 0.25s);
+	}
+
+	@keyframes riffle {
+		50% {
+			margin-left: calc(var(--side) * 22%);
+			margin-top: -12px;
+		}
+	}
+
+	/* third move: dealt off the stack one by one, top card first,
 	   each flicked out and settling where it lands */
 	.pile.deal li {
 		left: var(--x);
 		transition:
-			top 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--z) * 60ms),
-			left 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--z) * 60ms),
-			width 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--z) * 60ms),
-			transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--z) * 60ms);
+			top 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k) * 60ms),
+			left 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k) * 60ms),
+			width 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k) * 60ms),
+			transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k) * 60ms),
+			z-index 0s linear calc(var(--k) * 60ms);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -771,7 +1125,7 @@
 	.pile figure {
 		background: var(--paper);
 		padding: var(--space-1) var(--space-1) 0;
-		border: 2px solid var(--blue);
+		border: var(--rule) solid var(--blue);
 		transform: translate(calc(-1 * var(--lift, 0px)), calc(-1 * var(--lift, 0px)))
 			scale(var(--s, 1));
 		transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
@@ -817,7 +1171,8 @@
 
 	.lightbox[open] {
 		display: grid;
-		grid-template-rows: auto 1fr;
+		grid-template-rows: auto auto;
+		align-content: start;
 		gap: var(--space-3);
 	}
 
@@ -829,7 +1184,7 @@
 		display: flex;
 		justify-content: space-between;
 		gap: var(--space-2);
-		border-bottom: 2px solid var(--blue);
+		border-bottom: var(--rule) solid var(--blue);
 		padding-bottom: var(--space-1);
 	}
 
@@ -853,7 +1208,7 @@
 	.lightbox figure {
 		display: grid;
 		justify-items: center;
-		align-content: center;
+		align-content: start;
 		gap: var(--space-2);
 		min-height: 0;
 	}
@@ -865,7 +1220,7 @@
 		max-width: 100%;
 		height: auto;
 		max-height: calc(100dvh - 200px);
-		border: 2px solid var(--blue);
+		border: var(--rule) solid var(--blue);
 		box-shadow: 8px 8px 0 var(--blue);
 	}
 
@@ -991,15 +1346,61 @@
 			margin-bottom: var(--space-4);
 		}
 
-		/* on a phone the prints stack, swinging left and right */
+		/* on a phone the prints are one messy stack to flick through */
 		.pile {
-			--fall: 400px;
-			height: calc(var(--n) * 110px + var(--fall));
+			--fall: 0px;
+			height: calc(82vw * 4 / 3 + 150px);
+			margin-bottom: 0;
 		}
 
 		.pile li {
-			width: 64%;
-			left: calc(var(--x) * 0.48 + 2%);
+			top: var(--jy);
+			left: 50%;
+			z-index: calc(100 - var(--depth));
+			width: 82%;
+			translate: calc(-50% + var(--jx) + var(--dx)) 0;
+			transform: rotate(calc(var(--jr) + var(--spin)));
+			transition:
+				translate 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+				transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+		}
+
+		/* only the top card can be lifted */
+		.pile li:hover,
+		.pile li:focus-within {
+			--s: 1;
+			--lift: 0px;
+		}
+
+		.pile.gather li,
+		.pile.riffle li {
+			top: 0;
+			left: 50%;
+			translate: -50% 0;
+			transform: rotate(0deg);
+		}
+
+		.pile.riffle li {
+			transition: z-index 0s linear calc(var(--k) * 45ms + 0.25s);
+		}
+
+		.pile.deal li {
+			left: 50%;
+			transition:
+				translate 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--depth) * 40ms),
+				transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--depth) * 40ms),
+				top 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--depth) * 40ms),
+				z-index 0s linear calc(var(--depth) * 40ms);
+		}
+
+		/* Shuffle sits right under the stack */
+		.table {
+			padding-bottom: 72px;
+		}
+
+		.shuffle {
+			top: auto;
+			bottom: 0;
 		}
 	}
 </style>
